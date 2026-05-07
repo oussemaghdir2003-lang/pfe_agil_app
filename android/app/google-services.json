@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "765209433887",
+    "project_id": "agil-app-f02a7",
+    "storage_bucket": "agil-app-f02a7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:765209433887:android:224c6b0dbac7489798c22a",
+        "android_client_info": {
+          "package_name": "com.example.agil_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBIfgcXzf05YRzXRBrUfwLSJiI3_guinP0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasUserDoc() {
+      return signedIn()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return hasUserDoc()
+          ? userDoc().data.role
+          : null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+          && (request.auth.token.email == 'admin@agil.com'
+              || userRole() == 'admin');
+    }
+
+    function isClient() {
+      return userRole() == 'client';
+    }
+
+    function isStaff() {
+      return userRole() in ['admin', 'technician', 'station_chef'];
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role != 'admin'
+                    && request.resource.data.isApproved == false;
+
+      allow update: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.isApproved == resource.data.isApproved;
+
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow create: if signedIn()
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.isVisible == true
+                    && request.resource.data.type in ['tpe', 'station'];
+
+      allow read: if isAdmin()
+                  || (signedIn() && resource.data.isVisible == true);
+
+      allow update: if isAdmin()
+                    && request.resource.data.createdBy == resource.data.createdBy
+                    && request.resource.data.type == resource.data.type;
+
+      allow delete: if false;
+    }
+
+    match /alerts/{alertId} {
+      allow read: if signedIn()
+                  && userRole() in resource.data.audienceRoles;
+
+      allow create: if isAdmin()
+                    || isStaff()
+                    || (
+                      isClient()
+                      && request.resource.data.type == 'clientReport'
+                      && request.resource.data.createdBy == request.auth.uid
+                    );
+
+      allow update: if signedIn()
+                    && userRole() in resource.data.audienceRoles;
+
+      allow delete: if signedIn()
+                    && userRole() in resource.data.audienceRoles;
+    }
+
+    match /{document=**} {
+      allow read, write: if signedIn();
+    }
+  }
+}
